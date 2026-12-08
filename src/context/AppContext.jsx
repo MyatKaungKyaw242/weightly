@@ -1,0 +1,205 @@
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { supabase } from '../lib/supabase'
+import { sampleEntries, sampleGoal, sampleProfile } from '../data/sampleData'
+
+const AppContext = createContext(null)
+
+// ── Helpers ───────────────────────────────────────────────────
+const isConfigured = () => {
+  const url = import.meta.env.VITE_SUPABASE_URL
+  return url && !url.includes('placeholder') && !url.includes('your-project')
+}
+
+function lsLoad(key, fallback) {
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback } catch { return fallback }
+}
+function lsSave(key, val) { try { localStorage.setItem(key, JSON.stringify(val)) } catch {} }
+
+// ── Provider ──────────────────────────────────────────────────
+export function AppProvider({ children }) {
+  const configured = isConfigured()
+
+  // Local-first state (used as cache / fallback when Supabase isn't configured)
+  const [entries, setEntries] = useState(() => lsLoad('wt_entries', sampleEntries))
+  const [goal, setGoalState] = useState(() => lsLoad('wt_goal', sampleGoal))
+  const [profile, setProfileState] = useState(() => lsLoad('wt_profile', sampleProfile))
+  const [loading, setLoading] = useState(configured)
+  const [userId, setUserId] = useState(null)
+
+  // ── Supabase bootstrap ──────────────────────────────────────
+  useEffect(() => {
+    if (!configured) return
+
+    async function bootstrap(uid) {
+      setLoading(true)
+      setUserId(uid)
+
+      const [entriesRes, goalRes, profileRes] = await Promise.all([
+        supabase
+          .from('weight_entries')
+          .select('id, date, weight_kg, notes')
+          .eq('user_id', uid)
+          .order('date', { ascending: false }),
+        supabase
+          .from('goals')
+          .select('*')
+          .eq('user_id', uid)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from('profiles')
+          .select('username, height_cm, preferred_unit')
+          .eq('id', uid)
+          .single(),
+      ])
+
+      if (entriesRes.data) setEntries(entriesRes.data)
+      if (goalRes.data) setGoalState(goalRes.data)
+      if (profileRes.data) setProfileState(profileRes.data)
+      setLoading(false)
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) bootstrap(data.session.user.id)
+      else setLoading(false)
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) bootstrap(session.user.id)
+      else { setUserId(null); setLoading(false) }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [configured])
+
+  // ── Persist to localStorage when not using Supabase ─────────
+  useEffect(() => { if (!configured) lsSave('wt_entries', entries) }, [entries, configured])
+  useEffect(() => { if (!configured) lsSave('wt_goal', goal) }, [goal, configured])
+  useEffect(() => { if (!configured) lsSave('wt_profile', profile) }, [profile, configured])
+
+  // ── Entries CRUD ─────────────────────────────────────────────
+  const addEntry = useCallback(async (entry) => {
+    const newEntry = { ...entry, id: entry.id ?? `entry-${Date.now()}` }
+
+    // Optimistic update
+    setEntries(prev => {
+      const without = prev.filter(e => e.date !== entry.date)
+      return [...without, newEntry]
+    })
+
+    if (!configured || !userId) return
+
+    const { data, error } = await supabase
+      .from('weight_entries')
+      .upsert({ user_id: userId, date: entry.date, weight_kg: entry.weight_kg, notes: entry.notes ?? '' })
+      .select('id, date, weight_kg, notes')
+      .single()
+
+    if (!error && data) {
+      setEntries(prev => prev.map(e => e.date === entry.date ? data : e))
+    }
+  }, [configured, userId])
+
+  const updateEntry = useCallback(async (date, patch) => {
+    setEntries(prev => prev.map(e => e.date === date ? { ...e, ...patch } : e))
+
+    if (!configured || !userId) return
+
+    await supabase
+      .from('weight_entries')
+      .update({ weight_kg: patch.weight_kg, notes: patch.notes ?? '' })
+      .eq('user_id', userId)
+      .eq('date', date)
+  }, [configured, userId])
+
+  const deleteEntry = useCallback(async (date) => {
+    setEntries(prev => prev.filter(e => e.date !== date))
+
+    if (!configured || !userId) return
+
+    await supabase
+      .from('weight_entries')
+      .delete()
+      .eq('user_id', userId)
+      .eq('date', date)
+  }, [configured, userId])
+
+  // ── Goal CRUD ────────────────────────────────────────────────
+  const setGoal = useCallback(async (g) => {
+    setGoalState(g)
+
+    if (!configured || !userId) return
+
+    if (g.id && !g.id.startsWith('goal-')) {
+      // Update existing
+      await supabase
+        .from('goals')
+        .update({
+          goal_type: g.goal_type,
+          start_weight_kg: g.start_weight_kg,
+          target_weight_kg: g.target_weight_kg,
+          start_date: g.start_date,
+          target_date: g.target_date,
+          status: g.status,
+        })
+        .eq('id', g.id)
+    } else {
+      // Insert new, abandon old actives first
+      await supabase
+        .from('goals')
+        .update({ status: 'abandoned' })
+        .eq('user_id', userId)
+        .eq('status', 'active')
+
+      const { data } = await supabase
+        .from('goals')
+        .insert({ ...g, user_id: userId })
+        .select()
+        .single()
+
+      if (data) setGoalState(data)
+    }
+  }, [configured, userId])
+
+  // ── Profile update ───────────────────────────────────────────
+  const setProfile = useCallback(async (patch) => {
+    setProfileState(prev => ({ ...prev, ...patch }))
+
+    if (!configured || !userId) return
+
+    await supabase
+      .from('profiles')
+      .update(patch)
+      .eq('id', userId)
+  }, [configured, userId])
+
+  // ── Sign out ─────────────────────────────────────────────────
+  const signOut = useCallback(async () => {
+    if (configured) await supabase.auth.signOut()
+    setEntries(sampleEntries)
+    setGoalState(sampleGoal)
+    setProfileState(sampleProfile)
+    setUserId(null)
+  }, [configured])
+
+  return (
+    <AppContext.Provider value={{
+      entries, addEntry, updateEntry, deleteEntry,
+      goal, setGoal,
+      profile, setProfile,
+      loading,
+      signOut,
+      configured,
+    }}>
+      {children}
+    </AppContext.Provider>
+  )
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext)
+  if (!ctx) throw new Error('useApp must be used inside AppProvider')
+  return ctx
+}
