@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, ClipboardList, Target,
-  BarChart2, Settings, LogOut, Scale,
+  BarChart2, CalendarDays, Settings, LogOut, Scale,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 
@@ -10,6 +10,7 @@ const navItems = [
   { to: '/history',   icon: ClipboardList,  label: 'Weight History' },
   { to: '/goals',     icon: Target,         label: 'Goals' },
   { to: '/analytics', icon: BarChart2,      label: 'Analytics' },
+  { to: '/calendar',  icon: CalendarDays,   label: 'Calendar' },
   { to: '/settings',  icon: Settings,       label: 'Settings' },
 ]
 

@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard'
 import WeightHistory from './pages/WeightHistory'
 import Goals from './pages/Goals'
 import Analytics from './pages/Analytics'
+import CalendarPage from './pages/CalendarPage'
 import Settings from './pages/Settings'
 import AppLayout from './components/AppLayout'
 import RequireAuth from './components/RequireAuth'
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/history" element={<WeightHistory />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="/analytics" element={<Analytics />} />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
 
