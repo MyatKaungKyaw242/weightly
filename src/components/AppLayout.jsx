@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
-import { Menu, X, Scale } from 'lucide-react'
+import { Menu, Scale } from 'lucide-react'
+import { useReminder } from '../hooks/useReminder'
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  useReminder()
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">

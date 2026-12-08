@@ -50,4 +50,8 @@ export const sampleProfile = {
   username: 'Alex',
   height_cm: 178,
   preferred_unit: 'kg',
+  date_of_birth: null,
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  reminder_enabled: false,
+  reminder_time: '08:00',
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, Scale, Download, AlertTriangle, Globe } from 'lucide-react'
+import { User, Scale, Download, AlertTriangle, Globe, Bell, BellOff } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { kgToLbs } from '../utils/conversions'
 
@@ -58,6 +58,27 @@ export default function Settings() {
     })
     setProfileSaved(true)
     setTimeout(() => setProfileSaved(false), 2500)
+  }
+
+  // ── Reminder form state ───────────────────────────────────────
+  const [reminderEnabled, setReminderEnabled] = useState(profile.reminder_enabled ?? false)
+  const [reminderTime, setReminderTime]       = useState(profile.reminder_time ?? '08:00')
+  const [reminderSaved, setReminderSaved]     = useState(false)
+  const notifSupported = 'Notification' in window
+  const notifDenied    = notifSupported && Notification.permission === 'denied'
+
+  async function saveReminder() {
+    let enabled = reminderEnabled
+    if (enabled && notifSupported && Notification.permission !== 'granted') {
+      const perm = await Notification.requestPermission()
+      if (perm !== 'granted') {
+        enabled = false
+        setReminderEnabled(false)
+      }
+    }
+    setProfile({ reminder_enabled: enabled, reminder_time: reminderTime })
+    setReminderSaved(true)
+    setTimeout(() => setReminderSaved(false), 2500)
   }
 
   // ── Delete account state ──────────────────────────────────────
@@ -197,6 +218,82 @@ export default function Settings() {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* ── Reminders ── */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="flex items-center gap-2 mb-1">
+          <Bell size={16} className="text-slate-500" />
+          <h2 className="font-semibold text-slate-900">Daily reminder</h2>
+        </div>
+        <p className="text-sm text-slate-500 mb-5">
+          Get a browser notification to log your weight if you haven't done so yet.
+        </p>
+
+        {!notifSupported && (
+          <p className="text-xs text-slate-400 bg-slate-50 rounded-xl p-3">
+            Browser notifications are not supported in this browser.
+          </p>
+        )}
+
+        {notifDenied && (
+          <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
+            Notifications are blocked in your browser settings. Enable them for this site to use reminders.
+          </div>
+        )}
+
+        {notifSupported && (
+          <div className="space-y-4">
+            {/* Toggle */}
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-900">Enable reminder</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Only fires when the app is open in a browser tab.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReminderEnabled(v => !v)}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+                  reminderEnabled ? 'bg-green-600' : 'bg-slate-200'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    reminderEnabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Time picker */}
+            <div className={reminderEnabled ? '' : 'opacity-40 pointer-events-none'}>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Reminder time
+              </label>
+              <input
+                type="time"
+                value={reminderTime}
+                onChange={e => setReminderTime(e.target.value)}
+                className="w-40 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              />
+            </div>
+
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={saveReminder}
+                className="bg-green-600 hover:bg-green-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors"
+              >
+                Save reminder
+              </button>
+              {reminderSaved && (
+                <span className="text-sm text-green-600 font-medium">Saved ✓</span>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Export data ── */}

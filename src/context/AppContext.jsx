@@ -54,7 +54,7 @@ export function AppProvider({ children }) {
           .order('created_at', { ascending: false }),
         supabase
           .from('profiles')
-          .select('username, height_cm, preferred_unit, date_of_birth, timezone')
+          .select('username, height_cm, preferred_unit, date_of_birth, timezone, reminder_enabled, reminder_time')
           .eq('id', uid)
           .single(),
       ])
