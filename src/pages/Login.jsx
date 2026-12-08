@@ -63,18 +63,12 @@ export default function Login() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-sm font-medium text-slate-700">Password</label>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!form.email) { setError('Enter your email first'); return }
-                    const { error: e } = await supabase.auth.resetPasswordForEmail(form.email)
-                    if (!e) setError('Password reset email sent.')
-                    else setError(e.message)
-                  }}
+                <Link
+                  to="/forgot-password"
                   className="text-xs text-green-600 hover:text-green-700 font-medium"
                 >
                   Forgot password?
-                </button>
+                </Link>
               </div>
               <div className="relative">
                 <input
