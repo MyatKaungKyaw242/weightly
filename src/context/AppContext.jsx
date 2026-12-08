@@ -19,6 +19,7 @@ export function AppProvider({ children }) {
   // Local-first state (used as cache / fallback when Supabase isn't configured)
   const [entries, setEntries] = useState(() => lsLoad('wt_entries', sampleEntries))
   const [goal, setGoalState] = useState(() => lsLoad('wt_goal', sampleGoal))
+  const [pastGoals, setPastGoals] = useState([])
   const [profile, setProfileState] = useState(() => lsLoad('wt_profile', sampleProfile))
   const [loading, setLoading] = useState(configured)
   const [userId, setUserId] = useState(null)
@@ -31,7 +32,7 @@ export function AppProvider({ children }) {
       setLoading(true)
       setUserId(uid)
 
-      const [entriesRes, goalRes, profileRes] = await Promise.all([
+      const [entriesRes, goalRes, pastGoalsRes, profileRes] = await Promise.all([
         supabase
           .from('weight_entries')
           .select('id, date, weight_kg, notes')
@@ -46,6 +47,12 @@ export function AppProvider({ children }) {
           .limit(1)
           .maybeSingle(),
         supabase
+          .from('goals')
+          .select('*')
+          .eq('user_id', uid)
+          .neq('status', 'active')
+          .order('created_at', { ascending: false }),
+        supabase
           .from('profiles')
           .select('username, height_cm, preferred_unit, date_of_birth, timezone')
           .eq('id', uid)
@@ -54,6 +61,7 @@ export function AppProvider({ children }) {
 
       if (entriesRes.data) setEntries(entriesRes.data)
       if (goalRes.data) setGoalState(goalRes.data)
+      if (pastGoalsRes.data) setPastGoals(pastGoalsRes.data)
       if (profileRes.data) setProfileState(profileRes.data)
       setLoading(false)
     }
@@ -172,6 +180,25 @@ export function AppProvider({ children }) {
       .eq('id', userId)
   }, [configured, userId])
 
+  // ── Complete / pause active goal ─────────────────────────────
+  const completeGoal = useCallback(async () => {
+    if (!goal) return
+    const updated = { ...goal, status: 'completed' }
+    setPastGoals(prev => [updated, ...prev])
+    setGoalState(null)
+    if (!configured || !userId) return
+    await supabase.from('goals').update({ status: 'completed' }).eq('id', goal.id)
+  }, [goal, configured, userId])
+
+  const pauseGoal = useCallback(async () => {
+    if (!goal) return
+    const updated = { ...goal, status: 'paused' }
+    setPastGoals(prev => [updated, ...prev])
+    setGoalState(null)
+    if (!configured || !userId) return
+    await supabase.from('goals').update({ status: 'paused' }).eq('id', goal.id)
+  }, [goal, configured, userId])
+
   // ── Sign out ─────────────────────────────────────────────────
   const signOut = useCallback(async () => {
     if (configured) await supabase.auth.signOut()
@@ -197,7 +224,7 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={{
       entries, addEntry, updateEntry, deleteEntry,
-      goal, setGoal,
+      goal, setGoal, pastGoals, completeGoal, pauseGoal,
       profile, setProfile,
       loading,
       signOut,
