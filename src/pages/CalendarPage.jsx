@@ -218,7 +218,7 @@ export default function CalendarPage() {
 
                 {/* Weight label */}
                 {hasEntry && (
-                  <span className="text-[9px] font-semibold text-green-700 mt-0.5 leading-none">
+                  <span className="text-[9px] sm:text-[10px] font-semibold text-green-700 mt-0.5 leading-none">
                     {unit === 'lbs' ? kgToLbs(hasEntry.weight_kg) : hasEntry.weight_kg}
                   </span>
                 )}

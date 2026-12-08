@@ -79,7 +79,7 @@ export default function WeightHistory() {
 
   return (
     <div className="p-5 sm:p-7 max-w-3xl mx-auto">
-      <div className="flex items-start justify-between mb-6 flex-wrap gap-3">
+      <div className="flex items-center justify-between mb-6 gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">Weight History</h1>
           <p className="text-sm text-slate-500 mt-0.5">{entries.length} entries logged</p>

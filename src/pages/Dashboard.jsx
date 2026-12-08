@@ -60,7 +60,7 @@ export default function Dashboard() {
     <div className="p-5 sm:p-7 max-w-5xl mx-auto">
 
       {/* Header */}
-      <div className="flex items-start justify-between mb-6 flex-wrap gap-3">
+      <div className="flex items-center justify-between mb-6 gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
             {(() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' })()}, {profile.username} 👋

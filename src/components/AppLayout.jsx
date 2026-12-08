@@ -1,8 +1,17 @@
 import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, NavLink } from 'react-router-dom'
 import Sidebar from './Sidebar'
-import { Menu, Scale } from 'lucide-react'
+import { Menu, Scale, LayoutDashboard, ClipboardList, Target, BarChart2, CalendarDays, Settings } from 'lucide-react'
 import { useReminder } from '../hooks/useReminder'
+
+const mobileNavItems = [
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Home' },
+  { to: '/history',   icon: ClipboardList,  label: 'History' },
+  { to: '/goals',     icon: Target,         label: 'Goals' },
+  { to: '/analytics', icon: BarChart2,      label: 'Analytics' },
+  { to: '/calendar',  icon: CalendarDays,   label: 'Calendar' },
+  { to: '/settings',  icon: Settings,       label: 'Settings' },
+]
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -11,12 +20,12 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
 
-      {/* Sidebar — desktop */}
+      {/* Sidebar — desktop only */}
       <div className="hidden md:flex md:w-60 md:flex-shrink-0 md:flex-col">
         <Sidebar />
       </div>
 
-      {/* Mobile sidebar overlay */}
+      {/* Mobile sidebar overlay (for sign out / profile) */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
@@ -43,16 +52,39 @@ export default function AppLayout() {
           <button
             onClick={() => setSidebarOpen(true)}
             className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+            aria-label="Open menu"
           >
             <Menu size={20} />
           </button>
         </div>
 
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
+        {/* Page content — extra bottom padding on mobile so content isn't hidden behind nav bar */}
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
           <Outlet />
         </main>
       </div>
+
+      {/* Mobile bottom navigation bar */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 flex">
+        {mobileNavItems.map(({ to, icon: Icon, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-[10px] font-medium transition-colors ${
+                isActive ? 'text-green-600' : 'text-slate-400'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+                <span>{label}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   )
 }

@@ -58,9 +58,9 @@ export default function WeightChart({ entries }) {
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-5">
-      <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
+      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
         <h2 className="font-semibold text-slate-900">Weight over time</h2>
-        <div className="flex gap-1 bg-slate-100 rounded-lg p-1">
+        <div className="flex gap-1 bg-slate-100 rounded-lg p-1 flex-wrap">
           {FILTERS.map(f => (
             <button
               key={f}
@@ -77,7 +77,7 @@ export default function WeightChart({ entries }) {
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={260}>
+      <ResponsiveContainer width="100%" height={220}>
         <LineChart data={chartData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
           <XAxis
