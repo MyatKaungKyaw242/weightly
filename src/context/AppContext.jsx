@@ -47,7 +47,7 @@ export function AppProvider({ children }) {
           .maybeSingle(),
         supabase
           .from('profiles')
-          .select('username, height_cm, preferred_unit')
+          .select('username, height_cm, preferred_unit, date_of_birth, timezone')
           .eq('id', uid)
           .single(),
       ])
@@ -181,6 +181,19 @@ export function AppProvider({ children }) {
     setUserId(null)
   }, [configured])
 
+  // ── Delete account (all data + sign out) ─────────────────────
+  const deleteAccount = useCallback(async () => {
+    if (!configured || !userId) return
+    await supabase.from('weight_entries').delete().eq('user_id', userId)
+    await supabase.from('goals').delete().eq('user_id', userId)
+    await supabase.from('profiles').delete().eq('id', userId)
+    await supabase.auth.signOut()
+    setEntries([])
+    setGoalState(null)
+    setProfileState(sampleProfile)
+    setUserId(null)
+  }, [configured, userId])
+
   return (
     <AppContext.Provider value={{
       entries, addEntry, updateEntry, deleteEntry,
@@ -188,6 +201,7 @@ export function AppProvider({ children }) {
       profile, setProfile,
       loading,
       signOut,
+      deleteAccount,
       configured,
     }}>
       {children}
