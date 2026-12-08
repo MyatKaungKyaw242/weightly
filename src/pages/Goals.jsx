@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Target, CheckCircle2, Pencil, Pause, Plus, TrendingDown, TrendingUp, Minus } from 'lucide-react'
+import { Target, CheckCircle2, Pencil, Pause, Plus, TrendingDown, TrendingUp, Minus, PlayCircle } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { displayWeight, kgToLbs, lbsToKg } from '../utils/conversions'
 import { cuttingProgress, bulkingProgress } from '../utils/calculations'
@@ -157,7 +157,7 @@ function GoalForm({ existing, unit, onSave, onCancel }) {
 
 // ── Past phase card ───────────────────────────────────────────
 
-function PhaseCard({ phase, unit }) {
+function PhaseCard({ phase, unit, onResume }) {
   const colors = PHASE_COLORS[phase.goal_type] ?? PHASE_COLORS.maintenance
   const Icon   = colors.icon
   const change = phase.target_weight_kg - phase.start_weight_kg
@@ -185,7 +185,7 @@ function PhaseCard({ phase, unit }) {
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 text-center">
+      <div className={`grid grid-cols-3 gap-3 text-center ${phase.status === 'paused' ? 'mb-4' : ''}`}>
         <div className="bg-slate-50 rounded-xl p-3">
           <p className="text-xs text-slate-400 mb-1">Start</p>
           <p className="text-sm font-bold text-slate-900">{displayWeight(phase.start_weight_kg, unit)}</p>
@@ -201,6 +201,19 @@ function PhaseCard({ phase, unit }) {
           </p>
         </div>
       </div>
+
+      {phase.status === 'paused' && (
+        <div className="pt-3 border-t border-slate-100">
+          <button
+            onClick={() => {
+              if (window.confirm('Resume this phase as your active goal?')) onResume(phase.id)
+            }}
+            className="flex items-center gap-1.5 text-sm text-green-600 hover:text-green-700 border border-green-200 hover:bg-green-50 px-3 py-2 rounded-lg transition-colors font-medium"
+          >
+            <PlayCircle size={13} /> Resume phase
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -208,7 +221,7 @@ function PhaseCard({ phase, unit }) {
 // ── Main page ─────────────────────────────────────────────────
 
 export default function Goals() {
-  const { goal, setGoal, pastGoals, completeGoal, pauseGoal, entries, profile } = useApp()
+  const { goal, setGoal, pastGoals, completeGoal, pauseGoal, resumeGoal, entries, profile } = useApp()
   const unit    = profile.preferred_unit
   const [editing, setEditing]       = useState(!goal)
   const [showActions, setShowActions] = useState(false)
@@ -364,7 +377,7 @@ export default function Goals() {
           </h2>
           <div className="space-y-3">
             {pastGoals.map(p => (
-              <PhaseCard key={p.id} phase={p} unit={unit} />
+              <PhaseCard key={p.id} phase={p} unit={unit} onResume={resumeGoal} />
             ))}
           </div>
         </section>

@@ -199,6 +199,27 @@ export function AppProvider({ children }) {
     await supabase.from('goals').update({ status: 'paused' }).eq('id', goal.id)
   }, [goal, configured, userId])
 
+  const resumeGoal = useCallback(async (pastGoalId) => {
+    const target = pastGoals.find(g => g.id === pastGoalId)
+    if (!target) return
+
+    // If there's already an active goal, move it to history as abandoned
+    if (goal) {
+      const abandoned = { ...goal, status: 'abandoned' }
+      setPastGoals(prev => [abandoned, ...prev.filter(g => g.id !== pastGoalId)])
+      if (configured && userId) {
+        await supabase.from('goals').update({ status: 'abandoned' }).eq('id', goal.id)
+      }
+    } else {
+      setPastGoals(prev => prev.filter(g => g.id !== pastGoalId))
+    }
+
+    const resumed = { ...target, status: 'active' }
+    setGoalState(resumed)
+    if (!configured || !userId) return
+    await supabase.from('goals').update({ status: 'active' }).eq('id', pastGoalId)
+  }, [pastGoals, goal, configured, userId])
+
   // ── Sign out ─────────────────────────────────────────────────
   const signOut = useCallback(async () => {
     if (configured) await supabase.auth.signOut()
@@ -224,7 +245,7 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={{
       entries, addEntry, updateEntry, deleteEntry,
-      goal, setGoal, pastGoals, completeGoal, pauseGoal,
+      goal, setGoal, pastGoals, completeGoal, pauseGoal, resumeGoal,
       profile, setProfile,
       loading,
       signOut,
