@@ -1,10 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 
-const isSupabaseConfigured = () => {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  return url && !url.includes('placeholder') && !url.includes('your-project')
-}
+const isSupabaseConfigured = () => true
 
 export default function RequireAuth({ children }) {
   const { session, loading } = useAuth()

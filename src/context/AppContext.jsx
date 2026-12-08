@@ -5,10 +5,7 @@ import { sampleEntries, sampleGoal, sampleProfile } from '../data/sampleData'
 const AppContext = createContext(null)
 
 // ── Helpers ───────────────────────────────────────────────────
-const isConfigured = () => {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  return url && !url.includes('placeholder') && !url.includes('your-project')
-}
+const isConfigured = () => true
 
 function lsLoad(key, fallback) {
   try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback } catch { return fallback }
