@@ -63,7 +63,7 @@ export default function Dashboard() {
       <div className="flex items-start justify-between mb-6 flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
-            Good morning, {profile.username} 👋
+            {(() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' })()}, {profile.username} 👋
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {goal
@@ -154,7 +154,7 @@ export default function Dashboard() {
             <div key={e.date} className="flex items-center justify-between py-2.5 border-b border-slate-50 last:border-0">
               <div>
                 <p className="text-sm font-medium text-slate-900">
-                  {new Date(e.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                  {new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                 </p>
                 {e.notes && <p className="text-xs text-slate-400 mt-0.5">{e.notes}</p>}
               </div>

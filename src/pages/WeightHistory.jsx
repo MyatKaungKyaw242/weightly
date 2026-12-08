@@ -40,11 +40,26 @@ function EditRow({ entry, unit, onSave, onCancel }) {
   )
 }
 
+function Skeleton({ className }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-lg ${className}`} />
+}
+
 export default function WeightHistory() {
-  const { entries, addEntry, updateEntry, deleteEntry, profile } = useApp()
+  const { entries, addEntry, updateEntry, deleteEntry, profile, loading } = useApp()
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null)
   const unit = profile.preferred_unit
+
+  if (loading) {
+    return (
+      <div className="p-5 sm:p-7 max-w-3xl mx-auto">
+        <Skeleton className="h-7 w-48 mb-2" />
+        <Skeleton className="h-4 w-24 mb-6" />
+        <Skeleton className="h-10 mb-5" />
+        {[1, 2, 3].map(i => <Skeleton key={i} className="h-48 mb-6" />)}
+      </div>
+    )
+  }
 
   const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date))
 
@@ -56,7 +71,7 @@ export default function WeightHistory() {
     : sorted
 
   const grouped = filtered.reduce((acc, e) => {
-    const key = new Date(e.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long' })
+    const key = new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long' })
     if (!acc[key]) acc[key] = []
     acc[key].push(e)
     return acc
@@ -107,7 +122,7 @@ export default function WeightHistory() {
                   <div className="flex items-center justify-between py-3.5">
                     <div>
                       <p className="text-sm font-medium text-slate-900">
-                        {new Date(e.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                        {new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                       </p>
                       {e.notes && <p className="text-xs text-slate-400 mt-0.5">{e.notes}</p>}
                     </div>
@@ -120,7 +135,11 @@ export default function WeightHistory() {
                         <Pencil size={14} />
                       </button>
                       <button
-                        onClick={() => deleteEntry(e.date)}
+                        onClick={() => {
+                          if (window.confirm(`Delete entry for ${new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}?`)) {
+                            deleteEntry(e.date)
+                          }
+                        }}
                         className="text-slate-300 hover:text-red-400 transition-colors"
                       >
                         <Trash2 size={14} />

@@ -220,11 +220,26 @@ function PhaseCard({ phase, unit, onResume }) {
 
 // ── Main page ─────────────────────────────────────────────────
 
+function Skeleton({ className }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-lg ${className}`} />
+}
+
 export default function Goals() {
-  const { goal, setGoal, pastGoals, completeGoal, pauseGoal, resumeGoal, entries, profile } = useApp()
+  const { goal, setGoal, pastGoals, completeGoal, pauseGoal, resumeGoal, entries, profile, loading } = useApp()
   const unit    = profile.preferred_unit
   const [editing, setEditing]       = useState(!goal)
   const [showActions, setShowActions] = useState(false)
+
+  if (loading) {
+    return (
+      <div className="p-5 sm:p-7 max-w-2xl mx-auto space-y-5">
+        <Skeleton className="h-7 w-24 mb-2" />
+        <Skeleton className="h-4 w-48 mb-6" />
+        <Skeleton className="h-64" />
+        <Skeleton className="h-40" />
+      </div>
+    )
+  }
 
   const sorted    = [...entries].sort((a, b) => b.date.localeCompare(a.date))
   const currentKg = sorted[0]?.weight_kg ?? goal?.start_weight_kg ?? 0

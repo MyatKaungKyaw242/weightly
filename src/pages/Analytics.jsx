@@ -117,8 +117,12 @@ function generateInsights({ entries, wkChange, streak, currentAvg, goal, sorted 
 
 // ── Component ─────────────────────────────────────────────────
 
+function Skeleton({ className }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-lg ${className}`} />
+}
+
 export default function Analytics() {
-  const { entries, profile, goal } = useApp()
+  const { entries, profile, goal, loading } = useApp()
   const unit = profile.preferred_unit
 
   const sorted = useMemo(
@@ -175,13 +179,29 @@ export default function Analytics() {
     [entries, wkChange, streak, currentAvg, goal, sorted]
   )
 
+  if (loading) {
+    return (
+      <div className="p-5 sm:p-7 max-w-3xl mx-auto space-y-5">
+        <Skeleton className="h-7 w-32 mb-2" />
+        <Skeleton className="h-4 w-56 mb-6" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[1,2,3,4].map(i => <Skeleton key={i} className="h-24" />)}
+        </div>
+        <Skeleton className="h-40" />
+        <Skeleton className="h-32" />
+        <Skeleton className="h-48" />
+      </div>
+    )
+  }
+
   if (entries.length < 7) {
     return (
       <div className="p-5 sm:p-7 max-w-3xl mx-auto">
         <h1 className="text-xl font-bold text-slate-900 mb-1">Analytics</h1>
         <p className="text-sm text-slate-500 mb-7">Trends and patterns from your weight data.</p>
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-          <p className="text-slate-500 text-sm">Log at least 7 entries to see analytics.</p>
+          <p className="font-medium text-slate-700 mb-1">Not enough data yet</p>
+          <p className="text-slate-400 text-sm">Log at least 7 weight entries to unlock analytics.</p>
         </div>
       </div>
     )

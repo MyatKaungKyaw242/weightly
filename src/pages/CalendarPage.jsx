@@ -53,8 +53,12 @@ function fmtFullDate(dateStr) {
 
 // ── Component ─────────────────────────────────────────────────
 
+function Skeleton({ className }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-lg ${className}`} />
+}
+
 export default function CalendarPage() {
-  const { entries, addEntry, updateEntry, deleteEntry, profile } = useApp()
+  const { entries, addEntry, updateEntry, deleteEntry, profile, loading } = useApp()
   const unit = profile.preferred_unit
 
   const todayStr = useMemo(localToday, [])
@@ -136,6 +140,17 @@ export default function CalendarPage() {
   const isFutureDate   = selected && selected > todayStr
 
   // ── Render ────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <div className="p-5 sm:p-7 max-w-2xl mx-auto">
+        <Skeleton className="h-7 w-32 mb-6" />
+        <Skeleton className="h-12 mb-4" />
+        <Skeleton className="h-72 mb-4" />
+        <Skeleton className="h-32" />
+      </div>
+    )
+  }
+
   return (
     <div className="p-5 sm:p-7 max-w-2xl mx-auto">
       <h1 className="text-xl font-bold text-slate-900 mb-1">Calendar</h1>

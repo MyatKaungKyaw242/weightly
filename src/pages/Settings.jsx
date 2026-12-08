@@ -33,9 +33,13 @@ function downloadCSV(entries) {
 
 // ── Component ─────────────────────────────────────────────────
 
+function Skeleton({ className }) {
+  return <div className={`animate-pulse bg-slate-100 rounded-lg ${className}`} />
+}
+
 export default function Settings() {
   const navigate = useNavigate()
-  const { profile, setProfile, entries, deleteAccount } = useApp()
+  const { profile, setProfile, entries, deleteAccount, loading } = useApp()
 
   const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -94,6 +98,19 @@ export default function Settings() {
   }
 
   // ── Render ────────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <div className="p-5 sm:p-7 max-w-2xl mx-auto space-y-5">
+        <Skeleton className="h-7 w-28 mb-2" />
+        <Skeleton className="h-4 w-56 mb-4" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-32" />
+        <Skeleton className="h-24" />
+      </div>
+    )
+  }
+
   return (
     <div className="p-5 sm:p-7 max-w-2xl mx-auto space-y-5">
       <div>
